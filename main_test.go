@@ -72,19 +72,14 @@ func TestCafeCount(t *testing.T) {
 
 		require.Equal(t, http.StatusOK, response.Code)
 
-		output := strings.TrimSpace(response.Body.String())
-
-		if output == "" {
+		result := strings.TrimSpace(response.Body.String())
+		if result == "" {
 			assert.Equal(t, v.want, 0)
 			continue
 		}
-
-		result := strings.Split(output, ",")
-
-		assert.Len(t, result, v.want)
-
+		list := strings.Split(result, ",")
+		assert.Len(t, list, v.want)
 	}
-
 }
 
 func TestCafeSearch(t *testing.T) {
@@ -95,22 +90,31 @@ func TestCafeSearch(t *testing.T) {
 		wantCount int
 	}{
 		{"фасоль", 0},
+		{"вилка", 1},
+		{"студент", 1},
 		{"кофе", 2},
-		{"вилка", 0},
 	}
+
+	var result []string
 
 	for _, v := range requests {
 		response := httptest.NewRecorder()
-		req := httptest.NewRequest("GET", "/cafe?city=moscow&search"+v.search, nil)
+		req := httptest.NewRequest("GET", "/cafe?city=moscow&search="+v.search, nil)
 
 		handler.ServeHTTP(response, req)
 
 		require.Equal(t, http.StatusOK, response.Code)
 
-		lowerSearch := strings.ToLower(v.search)
-		lowerAnswer := strings.ToLower(strconv.Itoa(response.Code))
-		strings.Contains(lowerAnswer, lowerSearch)
+		resBody := response.Body.String()
+		if resBody != "" {
+			result = strings.Split(strings.TrimSpace(resBody), ",")
+		}
 
+		assert.Len(t, result, v.wantCount)
+
+		for _, k := range result {
+			k = strings.ToLower(k)
+			assert.Contains(t, k, v.search)
+		}
 	}
-
 }
